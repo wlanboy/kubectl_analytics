@@ -1,5 +1,5 @@
 # Docker build für kubectl analytics
-kubectl analytics als container local ausführen.
+Diese Anleitung baut kubectl analytics als Container-Image `kubectl-analytics` auf Basis von `python:3.14-slim` und führt es lokal aus. Der Container liest die Zugangsdaten aus dem lokalen `~/.kube`-Verzeichnis und nimmt dieselben Subcommands entgegen wie das Tool selbst, zum Beispiel `crds`, `events` oder `logs`.
 
 ## Build
 
