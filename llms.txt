@@ -1,0 +1,38 @@
+# kubectl analytics
+
+> Command-line tool that reads pod logs, events and resource states from the Kubernetes API and prints read-only reports per namespace as Rich tables or CSV.
+
+kubectl_analytics helps with debugging workloads, checking cluster health and investigating incidents. It only reads from the Kubernetes API, changes nothing in the cluster and needs no components on the cluster side. Missing CRDs (Istio, Flux, ArgoCD) count as 0.
+
+Requirements: Python >= 3.14 and a valid kubeconfig (`~/.kube/config`) or an in-cluster service account. The tool picks the in-cluster configuration inside a pod and the local kubeconfig otherwise. There is no option to select a kubeconfig file or a context. Every command lists all namespaces first, so the user needs the right to list namespaces plus read access to the resources of each report.
+
+Run from the source tree with `uv sync` and `uv run kubectl-analytics --help`. To install it as a global tool, build the wheel with `uv build` and install it with `uv tool install dist/kubectl_analytics-0.1.0-py3-none-any.whl`. The repo also contains a Dockerfile for a container image.
+
+## Docs
+
+- [README](https://github.com/wlanboy/kubectl_analytics/blob/main/README.md): purpose, command overview, design goals, installation and development
+- [Command reference](https://github.com/wlanboy/kubectl_analytics/blob/main/commands.md): all commands with options, output columns, example output and CSV files
+- [Architecture](https://github.com/wlanboy/kubectl_analytics/blob/main/architecture.md): package layout, data flow, Kubernetes API access and how to add a command
+
+## Commands
+
+Options shared by all commands:
+
+- `--namespace`, `-n NS`: evaluate only this namespace
+- `--output`, `-o table|csv`: output format, `table` by default
+- `--output-dir DIR`: write CSV files to this directory instead of stdout, ignored for table output
+
+Commands:
+
+- `kubectl-analytics crds [--breakdown]`: instances of each CRD and the share of namespaces that use it. `--breakdown` adds the instance count per namespace and CRD (table output only).
+- `kubectl-analytics istio [--traffic] [--external] [--policies]`: Istio enrollment per namespace if no flag is set. `--traffic` shows VirtualServices, DestinationRules and Gateways, `--policies` shows mTLS and AuthorizationPolicies, `--external` lists ServiceEntries.
+- `kubectl-analytics logs [--tail N] [--since DURATION] [--errors]`: ERROR and WARN lines per container. `--tail` sets the lines fetched (default 100), `--since` takes a duration such as `30m`, `1h`, `1d`, and `--errors` adds the most common error patterns (table output only).
+- `kubectl-analytics events [--since DURATION] [--details] [--all-events]`: Warning events per namespace and their most common reasons. `--details` lists single events sorted by count, `--all-events` adds Normal events to that list.
+- `kubectl-analytics volumes`: PersistentVolumeClaims per namespace and a cluster-wide PersistentVolume summary
+- `kubectl-analytics deployments`: health of Deployments, StatefulSets and DaemonSets down to the container
+- `kubectl-analytics adoption`: per-namespace counts for limits, NetworkPolicies, Deployments, PDBs, HPAs, Flux and ArgoCD
+
+## Optional
+
+- [Docker build](https://github.com/wlanboy/kubectl_analytics/blob/main/docker.md): build and run the tool as a container image with `~/.kube` mounted read-only (in German)
+- [pyproject.toml](https://github.com/wlanboy/kubectl_analytics/blob/main/pyproject.toml): dependencies and the `kubectl-analytics` entry point
